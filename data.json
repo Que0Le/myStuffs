@@ -1,0 +1,51 @@
+{
+  "commands": [
+    {
+      "name": "Deploy Web App",
+      "description": "A long description",
+      "type": "builder",
+      "template": "scp -r {{source:dir}} {{user:text}}@{{host:dropdown}}:{{target_dir:dir}} && ssh {{user:text}}@{{host:dropdown}} 'cd {{target_dir:dir}} && docker-compose up -d'",
+      "placeholders": {
+        "source": {
+          "type": "dir",
+          "label": "Source Folder"
+        },
+        "user": {
+          "type": "text",
+          "label": "Username",
+          "default": "ubuntu"
+        },
+        "host": {
+          "type": "dropdown",
+          "label": "Server Host",
+          "choices": ["prod.example.com", "staging.example.com", "local.test"]
+        },
+        "target_dir": {
+          "type": "dir",
+          "label": "Remote Path",
+          "default": "/var/www/app"
+        }
+      }
+    },
+    {
+      "name": "Some command",
+      "description": "Another long description",
+      "type": "builder",
+      "template": "scp -r  {{target_dir:dir}} && docker-compose up -d'",
+      "placeholders": {
+        "target_dir": {
+          "type": "dir",
+          "label": "Remote Path",
+          "default": "/var/www/app"
+        }
+      }
+    },
+    {
+      "name": "Fixed command",
+      "description": "Another long description",
+      "type": "fixed",
+      "template": "scp -r  {{target_dir:dir}} && docker-compose up -d'",
+      "placeholders": {}
+    }
+  ]
+}

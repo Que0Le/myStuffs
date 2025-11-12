@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, filedialog
+import json
 
 # Example command data for CommandFrame
 cmd_data = {
@@ -28,6 +29,7 @@ cmd_data = {
 cmd_db = [
     {
         "name": "Deploy Web App",
+        "description": "A long description",
         "template": (
             "scp -r {{source:dir}} {{user:text}}@{{host:dropdown}}:{{target_dir:dir}} && "
             "ssh {{user:text}}@{{host:dropdown}} 'cd {{target_dir:dir}} && docker-compose up -d'"
@@ -49,6 +51,7 @@ cmd_db = [
     },
     {
         "name": "Some command",
+        "description": "Another long description",
         "template": ("scp -r  {{target_dir:dir}} && docker-compose up -d'"),
         "placeholders": {
             "target_dir": {
@@ -58,8 +61,13 @@ cmd_db = [
             }
         },
     },
+        {
+        "name": "Fixed command",
+        "description": "Another long description",
+        "template": "scp -r  {{target_dir:dir}} && docker-compose up -d'",
+        "placeholders": {},
+    },
 ]
-
 
 # ---------------------------------------------------------------------
 # Simplified CommandFrame using grid layout internally
@@ -78,15 +86,16 @@ class CommandFrame(ttk.Frame):
         )
 
         # Create input rows
-        self._create_input_fields()
+        if command_data["type"] == "builder":
+            self._create_input_fields()
 
         # Live preview
-        ttk.Label(self, text="Preview:", font=("Segoe UI", 10, "bold")).grid(
+        ttk.Label(self, text="Snippet:", font=("Segoe UI", 10, "bold")).grid(
             row=len(self.placeholders) + 1, column=0, sticky="w", pady=(10, 2)
         )
-        self.preview_var = tk.StringVar()
+        self.snippet_var = tk.StringVar()
         ttk.Label(
-            self, textvariable=self.preview_var, wraplength=700, justify="left"
+            self, textvariable=self.snippet_var, wraplength=700, justify="left"
         ).grid(row=len(self.placeholders) + 2, column=0, columnspan=3, sticky="w")
         self._update_preview()
 
@@ -147,7 +156,7 @@ class CommandFrame(ttk.Frame):
         rendered = self.template
         for name, var in self.inputs.items():
             rendered = re.sub(rf"{{{{{name}:\w+}}}}", var.get().strip(), rendered)
-        self.preview_var.set(rendered)
+        self.snippet_var.set(rendered)
 
 
 # ---------------------------------------------------------------------
@@ -243,18 +252,13 @@ class App:
             self.lines.append(cmd_frame)
             self.line_index += 1
 
-    def create_cmd_frames(self):
-        for cmd in cmd_db:
-            if cmd["placeholders"]:
-                # construction fields
-                cmd_frame = CommandFrame(self.scrollable_frame, cmd)
-                cmd_frame.grid(row=self.line_index, column=0, sticky="ew", padx=4, pady=4)
-                self.lines.append(cmd_frame)
-                self.line_index += 1
-            else:
-                # text only field
-                pass
-
+    def create_cmd_frames(self, cmds: dict):
+        for cmd in cmds:
+            # construction fields
+            cmd_frame = CommandFrame(self.scrollable_frame, cmd)
+            cmd_frame.grid(row=self.line_index, column=0, sticky="ew", padx=4, pady=4)
+            self.lines.append(cmd_frame)
+            self.line_index += 1
 
     def copy_text(self, entry):
         text = entry.get()
@@ -277,5 +281,7 @@ class App:
 if __name__ == "__main__":
     root = tk.Tk()
     app = App(root)
-    app.add_cmd_frame()
+    with open('data.json') as f:
+        d = json.load(f)
+        app.create_cmd_frames(d["commands"])
     root.mainloop()
